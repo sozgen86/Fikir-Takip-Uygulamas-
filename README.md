@@ -1,1 +1,1 @@
-# Fikir-Takip-Uygulamas-
+# Fikir-Takip-Uygulamasi
