@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0B1120">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fikirler">
+  <meta name="description" content="Fikir, proje ve görev takip uygulaması">
+  <title>Fikir Takip</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div>
+        <p class="hello" id="hello">Merhaba</p>
+        <h1>Fikir Takip</h1>
+      </div>
+      <span class="today" id="today"></span>
+    </header>
+
+    <section class="summary" aria-label="Genel ilerleme özeti">
+      <div class="stat"><span class="num" id="statActive">0</span><span class="lbl">Aktif</span></div>
+      <div class="stat"><span class="num" id="statDone">0</span><span class="lbl">Tamamlanan</span></div>
+      <div class="stat"><span class="num" id="statAvg">%0</span><span class="lbl">Ort. ilerleme</span></div>
+      <div class="overall" aria-hidden="true"><div class="overall-fill" id="overallFill"></div></div>
+      <p class="motto" id="motto"></p>
+    </section>
+
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Notlarda ara…" autocomplete="off" enterkeyhint="search" aria-label="Notlarda ara">
+      <button class="search-clear" id="searchClear" type="button" aria-label="Aramayı temizle" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="chips" id="catChips" aria-label="Kategori filtresi"></div>
+    <div class="chips small" id="stageChips" aria-label="Aşama filtresi"></div>
+
+    <main class="list" id="list" aria-live="polite"></main>
+
+    <div class="empty" id="empty" hidden>
+      <div class="empty-ic">💡</div>
+      <p class="empty-title" id="emptyTitle">Henüz not yok</p>
+      <p class="empty-text" id="emptyText"></p>
+      <button class="btn" id="emptyReset" type="button" hidden>Filtreleri temizle</button>
+    </div>
+  </div>
+
+  <!-- Alt aksiyonlar (tek elle kullanım) -->
+  <button class="fab-settings" id="btnSettings" type="button" aria-label="Ayarlar ve yedekleme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+  </button>
+  <button class="fab" id="btnAdd" type="button" aria-label="Yeni not ekle">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- Not ekleme / düzenleme formu -->
+  <section class="sheet" id="sheetForm" role="dialog" aria-modal="true" aria-labelledby="formTitle" aria-hidden="true">
+    <div class="grip"><span></span></div>
+    <form id="noteForm" class="sheet-inner" novalidate>
+      <div class="sheet-head">
+        <h2 id="formTitle">Yeni not</h2>
+        <button type="button" class="icon-btn" id="formClose" aria-label="Kapat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="field">
+          <label class="field-label" for="fTitle">Başlık <em>*</em></label>
+          <div class="input-wrap">
+            <input class="input" id="fTitle" maxlength="200" placeholder="Aklındaki ne?" autocomplete="off" enterkeyhint="done">
+            <button type="button" class="mic" data-mic="fTitle" aria-label="Başlığı sesle yaz">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </button>
+          </div>
+          <p class="field-error" id="titleError" hidden></p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="fDetail">Detay / Açıklama</label>
+          <div class="input-wrap">
+            <textarea class="input" id="fDetail" rows="3" placeholder="Notlar, adımlar, bağlantılar…"></textarea>
+            <button type="button" class="mic" data-mic="fDetail" aria-label="Detayı sesle yaz">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </button>
+          </div>
+          <p class="hint" id="micHint"></p>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Kategori</span>
+          <div class="opts" id="fCats"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Aşama</span>
+          <div class="opts stages" id="fStages"></div>
+        </div>
+
+        <div class="field">
+          <div class="dates">
+            <div>
+              <label class="field-label" for="fStart">Başlangıç</label>
+              <input class="input" type="date" id="fStart">
+            </div>
+            <div>
+              <label class="field-label" for="fEnd">Bitiş</label>
+              <input class="input" type="date" id="fEnd">
+            </div>
+          </div>
+          <p class="field-error" id="dateError" hidden></p>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button type="submit" class="btn primary" id="btnSave">Ekle</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Not detayı -->
+  <section class="sheet" id="sheetDetail" role="dialog" aria-modal="true" aria-labelledby="dTitle" aria-hidden="true">
+    <div class="grip"><span></span></div>
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <span class="tag" id="dTag"></span>
+        <button type="button" class="icon-btn" data-close aria-label="Kapat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <h2 class="d-title" id="dTitle"></h2>
+        <div class="d-dates" id="dDates"></div>
+
+        <div class="d-progress">
+          <span class="d-pct" id="dPct">%0</span>
+          <span class="d-stage" id="dStage"></span>
+        </div>
+        <div class="stepper" id="stepper"></div>
+
+        <p class="section-label">Detay</p>
+        <p class="d-detail" id="dDetail"></p>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn square danger" id="dDelete" aria-label="Notu sil">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+        </button>
+        <button type="button" class="btn square" id="dEdit" aria-label="Notu düzenle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg>
+        </button>
+        <button type="button" class="btn primary" id="dNext">İlerlet</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ayarlar -->
+  <section class="sheet" id="sheetSettings" role="dialog" aria-modal="true" aria-labelledby="setTitle" aria-hidden="true">
+    <div class="grip"><span></span></div>
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2 id="setTitle">Ayarlar</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Kapat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body pad-bottom">
+        <p class="section-label">Yedekleme</p>
+        <button type="button" class="set-item" id="btnExport">
+          <span class="set-ic">⬇️</span>
+          <span><b>Yedeği indir (JSON)</b><small id="lastBackup">Tüm notların tek dosyada</small></span>
+        </button>
+        <button type="button" class="set-item" id="btnImport">
+          <span class="set-ic">⬆️</span>
+          <span><b>Yedekten geri yükle</b><small>Daha önce indirdiğin JSON dosyasını seç</small></span>
+        </button>
+        <input type="file" id="fileInput" accept=".json,application/json" hidden>
+
+        <button type="button" class="set-item" id="btnInstall" hidden>
+          <span class="set-ic">📲</span>
+          <span><b>Ana ekrana yükle</b><small>Uygulama gibi tam ekran aç</small></span>
+        </button>
+
+        <p class="section-label">Notlar</p>
+        <button type="button" class="set-item" id="btnDelSamples" hidden>
+          <span class="set-ic">🧹</span>
+          <span><b>Örnek notları sil</b><small id="samplesDesc"></small></span>
+        </button>
+        <button type="button" class="set-item danger" id="btnDelAll">
+          <span class="set-ic">🗑️</span>
+          <span><b>Tüm notları sil</b><small id="setCount"></small></span>
+        </button>
+
+        <p class="about">Notların yalnızca bu telefonda, bu tarayıcının hafızasında saklanır; hiçbir sunucuya gönderilmez. Ara sıra yedek almayı unutma.<br><span id="version"></span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kutlama -->
+  <div class="celebrate" id="celebrate" aria-hidden="true">
+    <div class="confetti" id="confetti"></div>
+    <div class="check-wrap">
+      <svg viewBox="0 0 52 52"><circle class="check-circle" cx="26" cy="26" r="24"/><path class="check-path" d="M15 27l7 7 15-16"/></svg>
+      <p class="check-title">Tamamlandı!</p>
+      <p class="check-sub" id="checkSub">Harika iş 👏</p>
+    </div>
+  </div>
+
+  <!-- Bildirim -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button type="button" id="toastAction" hidden></button>
+  </div>
+
+  <!-- Onay penceresi -->
+  <div class="dialog" id="dialog" aria-hidden="true">
+    <div class="dialog-box" role="alertdialog" aria-labelledby="dlgTitle" aria-describedby="dlgMsg">
+      <h3 id="dlgTitle"></h3>
+      <p id="dlgMsg"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="dlgCancel">Vazgeç</button>
+        <button type="button" class="btn primary" id="dlgOk">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
